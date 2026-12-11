@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 2,
+  "levels": {
+    "1": {
+      "status": "passed",
+      "mode": "local-light-validator",
+      "runner": {
+        "mode": "js-module",
+        "target": "candidate/controller/missionController.js"
+      },
+      "timestamp": "2026-12-11T06:05:59.237Z",
+      "baselineSummary": null,
+      "checks": [
+        {
+          "name": "Baseline pick-and-place (seed=42)",
+          "passed": true,
+          "details": "PASS (simTime=7.3792s, path=1.829m, joint=7.4646rad, cmds=8, dXY=0.0mm)",
+          "metrics": {
+            "simTime": 7.3792,
+            "totalJointMovement": 7.4646,
+            "endEffectorPathLength": 1.829,
+            "commandCount": 8,
+            "moveCommandCount": 6,
+            "gripperCommandCount": 2,
+            "collisionCount": 0,
+            "constraintViolationCount": 0,
+            "minObservedClearance": 0.0018
+          }
+        },
+        {
+          "name": "Clean-reset repeatability (seed=42)",
+          "passed": true,
+          "details": "PASS (simTime=7.3792s, path=1.829m, joint=7.4646rad, cmds=8, dXY=0.0mm)",
+          "metrics": {
+            "simTime": 7.3792,
+            "totalJointMovement": 7.4646,
+            "endEffectorPathLength": 1.829,
+            "commandCount": 8,
+            "moveCommandCount": 6,
+            "gripperCommandCount": 2,
+            "collisionCount": 0,
+            "constraintViolationCount": 0,
+            "minObservedClearance": 0.0018
+          }
+        },
+        {
+          "name": "Deterministic repeatability",
+          "passed": true,
+          "details": "Identical metrics across clean resets.",
+          "metrics": null
+        },
+        {
+          "name": "Obstacle: central barrier",
+          "passed": true,
+          "details": "PASS (simTime=7.9765s, path=2.0036m, joint=9.768rad, cmds=9, dXY=0.0mm)",
+          "metrics": {
+            "simTime": 7.9765,
+            "totalJointMovement": 9.768,
+            "endEffectorPathLength": 2.0036,
+            "commandCount": 9,
+            "moveCommandCount": 7,
+            "gripperCommandCount": 2,
+            "collisionCount": 0,
+            "constraintViolationCount": 0,
+            "minObservedClearance": 0.0003
+          }
+        },
+        {
+          "name": "Obstacle: tall column & rotated module",
+          "passed": true,
+          "details": "PASS (simTime=9.2021s, path=1.8604m, joint=11.4497rad, cmds=11, dXY=0.0mm)",
+          "metrics": {
+            "simTime": 9.2021,
+            "totalJointMovement": 11.4497,
+            "endEffectorPathLength": 1.8604,
+            "commandCount": 11,
+            "moveCommandCount": 9,
+            "gripperCommandCount": 2,
+            "collisionCount": 0,
+            "constraintViolationCount": 0,
+            "minObservedClearance": 0.002
+          }
+        },
+        {
+          "name": "Obstacle: inner corridor equipment rack",
+          "passed": true,
+          "details": "PASS (simTime=8.47s, path=1.8815m, joint=8.9616rad, cmds=10, dXY=0.0mm)",
+          "metrics": {
+            "simTime": 8.47,
+            "totalJointMovement": 8.9616,
+            "endEffectorPathLength": 1.8815,
+            "commandCount": 10,
+            "moveCommandCount": 8,
+            "gripperCommandCount": 2,
+            "collisionCount": 0,
+            "constraintViolationCount": 0,
+            "minObservedClearance": 0.0003
+          }
+        },
+        {
+          "name": "Fault & Noise: sensor uncertainty + GRIPPER_SLIP_FAULT",
+          "passed": true,
+          "details": "PASS (simTime=11.0232s, path=2.3194m, joint=10.9551rad, cmds=14, dXY=2.1mm)",
+          "metrics": {
+            "simTime": 11.0232,
+            "totalJointMovement": 10.9551,
+            "endEffectorPathLength": 2.3194,
+            "commandCount": 14,
+            "moveCommandCount": 10,
+            "gripperCommandCount": 4,
+            "collisionCount": 0,
+            "constraintViolationCount": 0,
+            "minObservedClearance": 0.0017
+          }
+        }
+      ]
+    }
+  },
+  "updatedAt": "2026-12-11T06:05:59.238Z"
+}
