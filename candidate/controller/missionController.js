@@ -3,9 +3,13 @@
  * Routing: A* over a cylindrical grid of tool-down waypoints around the base.
  * Each edge is tested with the simulator's swept checkCollision (which includes
  * the carried box), so no obstacle coordinates are hardcoded.
+ * Edge cost is estimated move time, and redundant waypoints are removed.
  */
-const HOVER = 0.14;      // vertical approach / retreat distance (m)
-const MARGIN = 0.012;    // extra clearance requested while in transit (m)
+const HOVER = 0.12;      // vertical approach / retreat distance (m)
+const MARGIN = 0.01;     // extra clearance requested while in transit (m)
+const SPEED = 1.0;       // engine maximum (packages/robot-model: maxSpeedScale)
+const OVERHEAD = 0.15;   // per-command dispatch/settle time (s)
+const MAX_SPEEDS = [2.2, 2.0, 2.4, 3.2, 3.2, 4.0]; // rad/s
 const GRASP_TRIES = 4;
 const SAMPLES = 25;      // pose readings averaged to reduce sensor noise
 
@@ -43,10 +47,17 @@ function reachable(tools, fromJoints, position, yaw) {
   return check.ok && !check.data.colliding ? toJoints : null;
 }
 
-/** A* from the current joints to `goal`. Returns a list of joint targets. */
+/** Estimated seconds for one joint-space move: slowest motor plus overhead. */
+function moveTime(from, to) {
+  return OVERHEAD + Math.max(...to.map((q, i) => Math.abs(q - from[i]) / MAX_SPEEDS[i]));
+}
+
+/** A* (cost = estimated move time) from the current joints to `goal`. */
 function planPath(tools, goal, yaw) {
   const startJoints = must(tools.getJointPositions(), 'getJointPositions');
   const start = must(tools.getEndEffectorPose(), 'getEndEffectorPose').position;
+  const goalIk = tools.solveIK({ position: goal, yaw }, { seedJoints: startJoints });
+  const estimate = (joints) => (goalIk.ok ? moveTime(joints, goalIk.data.joints) : 0);
 
   const grid = [];
   for (const r of RADII) {
@@ -55,12 +66,17 @@ function planPath(tools, goal, yaw) {
     }
   }
 
-  const open = [{ pos: start, joints: startJoints, cost: 0, score: dist(start, goal), parent: null }];
+  const open = [{ pos: start, joints: startJoints, cost: 0, score: estimate(startJoints), parent: null }];
   const closed = new Set();
 
   while (open.length) {
     open.sort((a, b) => b.score - a.score);
     const node = open.pop();
+    if (node.isGoal) {
+      const path = [];
+      for (let n = node; n.parent; n = n.parent) path.unshift(n.joints);
+      return shortcut(tools, [startJoints, ...path]).slice(1);
+    }
     if (node.id !== undefined) {
       if (closed.has(node.id)) continue;
       closed.add(node.id);
@@ -68,33 +84,50 @@ function planPath(tools, goal, yaw) {
 
     const finish = reachable(tools, node.joints, goal, yaw);
     if (finish) {
-      const path = [finish];
-      for (let n = node; n.parent; n = n.parent) path.unshift(n.joints);
-      return path;
+      const cost = node.cost + moveTime(node.joints, finish);
+      open.push({ isGoal: true, joints: finish, cost, score: cost, parent: node });
     }
 
     grid.forEach((pos, id) => {
-      const step = dist(node.pos, pos);
       // The first hop may be longer so the arm can join the grid from anywhere.
-      if (closed.has(id) || step > (node.parent ? 0.22 : 0.35)) return;
+      if (closed.has(id) || dist(node.pos, pos) > (node.parent ? 0.3 : 0.4)) return;
       const joints = reachable(tools, node.joints, pos, yaw);
       if (!joints) return;
-      const cost = node.cost + step + 0.02; // small penalty per waypoint
-      open.push({ id, pos, joints, cost, score: cost + dist(pos, goal), parent: node });
+      const cost = node.cost + moveTime(node.joints, joints);
+      open.push({ id, pos, joints, cost, score: cost + estimate(joints), parent: node });
     });
   }
   throw new Error(`No collision-free path to ${goal.map((v) => v.toFixed(2))}`);
 }
 
+/** Drop waypoints that can be skipped by a longer collision-free move. */
+function shortcut(tools, path) {
+  const result = [path[0]];
+  let i = 0;
+  while (i < path.length - 1) {
+    let j = path.length - 1;
+    for (; j > i + 1; j--) {
+      const check = tools.checkCollision(
+        { fromJoints: path[i], toJoints: path[j] },
+        { safetyMargin: MARGIN },
+      );
+      if (check.ok && !check.data.colliding) break;
+    }
+    result.push(path[j]);
+    i = j;
+  }
+  return result;
+}
+
 function travel(tools, goal, yaw) {
   for (const joints of planPath(tools, goal, yaw)) {
     // Same joint-space motion that was collision-checked.
-    must(tools.moveJoints(joints, { speedScale: 0.8 }), 'moveJoints');
+    must(tools.moveJoints(joints, { speedScale: SPEED }), 'moveJoints');
   }
 }
 
 function straight(tools, position, yaw) {
-  must(tools.moveToPose({ position, yaw }, { mode: 'linear', speedScale: 0.4 }), 'linear move');
+  must(tools.moveToPose({ position, yaw }, { mode: 'linear', speedScale: SPEED }), 'linear move');
 }
 
 function pick(tools, id) {
@@ -129,7 +162,7 @@ export async function runMission(tools, context = {}) {
   straight(tools, up(place, HOVER), yaw);
 
   return {
-    controller: 'astar-waypoint-planner',
+    controller: 'time-cost-astar-planner',
     scenarioId: env.scenarioId,
     seed: context.seed ?? env.seed,
     graspAttempts: attempt,
@@ -138,4 +171,3 @@ export async function runMission(tools, context = {}) {
 }
 
 export default runMission;
-

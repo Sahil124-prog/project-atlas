@@ -1,0 +1,35 @@
+{
+  "updated": "2026-12-11",
+  "verified": [
+    {"fact": "speedScale must be within [0.05, 1.0]; 1.0 is accepted", "cite": ["REC-02", "packages/robot-model/index.js", "packages/simulation-engine/index.js"]},
+    {"fact": "Tool offset dTool = 0.14 m from wrist centre to TCP", "cite": ["01_shift_alpha_log", "packages/robot-model/index.js"]},
+    {"fact": "Grasp capture radius is 32 mm XY", "cite": ["MC-412", "packages/robot-model/index.js"]},
+    {"fact": "Releasing more than 45 mm above the surface raises UNSAFE_DROP_HEIGHT", "cite": ["01_shift_alpha_log", "docs/API_AND_ROBOT.md"]},
+    {"fact": "Collision checks include the carried 0.08 m tall module", "cite": ["01_shift_alpha_log", "packages/collision-engine/index.js"]},
+    {"fact": "Barrier is 0.42 m tall in the upgraded workcell", "cite": ["MC-412", "scenarios/public/soak_test_fault.json"]},
+    {"fact": "soak_test_fault has 10 mm XY sensor noise and one gripper slip", "cite": ["MC-412", "scenarios/public/soak_test_fault.json"]},
+    {"fact": "The closeGripper failure was a transient slip; retry succeeds", "cite": ["REC-06"]},
+    {"fact": "kinematics solveIK seeds from homeJoints when none is given; the tools.solveIK wrapper seeds from current joints", "cite": ["REC-03", "packages/kinematics/index.js", "packages/robot-tools/index.js"]}
+  ],
+  "outdated_or_false": [
+    {"claim": "Safe maximum speedScale is 0.80", "truth": "False. Limit is 1.0; only 1.2 was ever tested", "cite": ["REC-02", "05_shift_beta_contradiction", "packages/robot-model/index.js"]},
+    {"claim": "z = 0.36 m clears any central barrier", "truth": "Outdated. Barrier is now 0.42 m and other layouts have taller columns", "cite": ["01_shift_alpha_log", "MC-412"]},
+    {"claim": "The grasp failure was IK inaccuracy and the IK solver needs rewriting", "truth": "False. dXY was 9.4 mm of 32 mm allowed; the cause was GRIPPER_SLIP_FAULT", "cite": ["05_shift_beta_contradiction", "REC-06"]},
+    {"claim": "Slip recovery is not yet implemented", "truth": "Outdated. missionController.js now inspects the gripper and retries", "cite": ["MC-412", "07_open_questions", "candidate/controller/missionController.js"]}
+  ],
+  "not_reverified": [
+    "REC-03 figure of about 1.1 rad saved by seeding IK",
+    "REC-06 scenario id soak_test_station_a has no matching file in scenarios/public"
+  ],
+  "workcell_changes": ["Barrier raised 0.28 -> 0.42 m", "Station B shifted +40 mm in +Y", "Sensor noise active on unheld objects", "Gripper hardware swap pending (MC-412)"],
+  "code_files": {
+    "candidate/controller/missionController.js": "A* routing on move time, shortcutting, grasp retry",
+    "candidate/experiments/baseline_metrics.json": "Metrics before optimisation",
+    "packages/": "Protected simulator core; read only"
+  },
+  "next_actions": [
+    "After the gripper swap, re-run soak_test_fault on several seeds",
+    "Test narrow gaps: a 10 mm transit margin or the waypoint grid can miss them",
+    "If the controller changes, run the benchmark with --compare-baseline and validate level 2"
+  ]
+}
